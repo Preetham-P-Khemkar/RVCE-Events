@@ -1,0 +1,15 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toast-stack" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="toast glass-l3" data-auto-hide="true" style="border-left: 4px solid {% if category == 'danger' %}var(--status-danger){% elif category == 'success' %}var(--status-success){% elif category == 'warning' %}var(--status-warning){% else %}var(--status-info){% endif %};">
+      <span>{{ message }}</span>
+      <button type="button" data-dismiss-toast aria-label="Dismiss" style="background:transparent;border:0;color:var(--text-secondary);cursor:pointer;padding:0;">
+        <i data-lucide="x" style="width:15px;height:15px;"></i>
+      </button>
+      <div class="toast-progress" aria-hidden="true"></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}

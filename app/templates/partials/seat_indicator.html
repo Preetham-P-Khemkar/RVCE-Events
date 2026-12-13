@@ -1,0 +1,39 @@
+{% macro seat_indicator(event) %}
+  {%- set remaining = event.seats_remaining -%}
+  {%- set cap = event.capacity if event.capacity > 0 else 1 -%}
+  {%- set pct = ((event.registered_count / cap) * 100) | round | int -%}
+  {%- set clamped_pct = 100 if pct > 100 else pct -%}
+  {%- set circumference = 62.83 -%}
+  {%- set target_offset = (circumference * (100 - clamped_pct) / 100) | round(2) -%}
+
+  {%- if remaining == 0 -%}
+    {%- set variant = "full" -%}
+    {%- set label = "Full · Join waitlist" -%}
+  {%- elif pct >= 80 -%}
+    {%- set variant = "low" -%}
+    {%- set label = "Only " ~ remaining ~ " left" -%}
+  {%- else -%}
+    {%- set variant = "open" -%}
+    {%- set label = remaining ~ " seats left" -%}
+  {%- endif -%}
+
+  <span
+    class="seat-indicator seat-indicator--{{ variant }}"
+    title="{{ event.registered_count }} of {{ event.capacity }} registered"
+    aria-label="{{ label }} ({{ event.registered_count }} of {{ event.capacity }} registered)"
+  >
+    <svg class="seat-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <circle class="seat-ring-track" cx="12" cy="12" r="10"></circle>
+      <circle
+        class="seat-ring-arc"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke-dasharray="{{ circumference }}"
+        stroke-dashoffset="{{ circumference }}"
+        data-target-offset="{{ target_offset }}"
+      ></circle>
+    </svg>
+    <span>{{ label }}</span>
+  </span>
+{% endmacro %}

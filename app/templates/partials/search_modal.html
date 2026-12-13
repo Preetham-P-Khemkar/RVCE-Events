@@ -1,0 +1,61 @@
+<div class="palette-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+  <div class="palette-dialog glass-l3" id="palette-dialog">
+    <div class="palette-header">
+      <div class="palette-title-row">
+        <span id="search-modal-title" style="font-family:var(--font-display);font-weight:700;font-size:0.95rem;">Command Search</span>
+        <button type="button" id="close-search-btn" class="btn btn-secondary btn-icon" aria-label="Close search" style="width:32px;height:32px;min-height:32px;">
+          <i data-lucide="x" style="width:15px;height:15px;"></i>
+        </button>
+      </div>
+
+      <div class="palette-input-wrap" id="palette-input-wrap">
+        <div class="palette-input-inner">
+          <span class="palette-icon-slot" aria-hidden="true">
+            <i data-lucide="search" id="palette-icon-search" style="width:18px;height:18px;"></i>
+            <span class="palette-spinner" id="palette-spinner"></span>
+          </span>
+          <input
+            type="search"
+            id="global-search-input"
+            class="palette-input"
+            placeholder="Search hackathons…"
+            autocomplete="off"
+            aria-label="Search campus events"
+          />
+          <span class="kbd-badge" style="flex-shrink:0;">ESC</span>
+        </div>
+      </div>
+
+      <div class="palette-chips" role="tablist" aria-label="Filter search by category">
+        {% for cat in ['All', 'Technical', 'Cultural', 'Sports', 'Workshop'] %}
+        <button
+          type="button"
+          class="palette-chip {% if loop.first %}active{% endif %}"
+          data-palette-cat="{{ cat }}"
+        >{{ cat }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="palette-body" id="palette-body">
+      <div id="palette-recent-section" class="palette-section" style="display:none;">
+        <div class="palette-section-title">Recent searches</div>
+        <div id="palette-recent-chips" class="palette-recent-list"></div>
+      </div>
+
+      <div class="palette-section">
+        <div class="palette-section-title" id="palette-results-heading">Upcoming on campus</div>
+        <div class="palette-results-wrap" id="palette-results-wrap">
+          <div class="palette-glider" id="palette-glider" aria-hidden="true"></div>
+          <div id="global-search-results"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palette-footer">
+      <span><span class="kbd-badge">&uarr;</span> <span class="kbd-badge">&darr;</span> Navigate</span>
+      <span><span class="kbd-badge">&crarr;</span> Open</span>
+      <span><span class="kbd-badge">Esc</span> Close</span>
+    </div>
+  </div>
+</div>

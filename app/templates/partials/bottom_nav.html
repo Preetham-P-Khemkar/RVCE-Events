@@ -1,0 +1,26 @@
+{% if current_user.is_authenticated %}
+<nav class="mobile-bottom-nav glass-l3" aria-label="Mobile Bottom Navigation">
+  <a href="{{ url_for('dashboard.index') }}" class="bottom-nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+    <i data-lucide="layout-dashboard"></i>
+    <span>Home</span>
+  </a>
+  <a href="{{ url_for('events.list_events') }}" class="bottom-nav-item {% if request.blueprint == 'events' %}active{% endif %}">
+    <i data-lucide="calendar-range"></i>
+    <span>Events</span>
+  </a>
+  <a href="{{ url_for('calendar.index') }}" class="bottom-nav-item {% if request.blueprint == 'calendar' %}active{% endif %}">
+    <i data-lucide="calendar-days"></i>
+    <span>Calendar</span>
+  </a>
+  <a href="{{ url_for('checkin.my_tickets') }}" class="bottom-nav-item {% if request.endpoint == 'checkin.my_tickets' %}active{% endif %}">
+    <i data-lucide="ticket"></i>
+    <span>Tickets</span>
+  </a>
+  {% if current_user.can_manage_events %}
+  <a href="{{ url_for('checkin.scanner') }}" class="bottom-nav-item {% if request.endpoint == 'checkin.scanner' %}active{% endif %}">
+    <i data-lucide="scan-line"></i>
+    <span>Check-in</span>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}

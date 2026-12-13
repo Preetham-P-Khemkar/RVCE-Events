@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Clubs Management{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Clubs</span>{% endblock %}
+{% block page_title %}RVCE Clubs{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;">
+  <section class="glass glass-spotlight panel">
+    <h2 style="margin:0 0 14px;font-size:1.05rem;">Active Clubs ({{ clubs|length }})</h2>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for club in clubs %}
+      <div class="surface-inner" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:0.95rem;">
+            <span class="club-dot" style="background:{{ club.color }};"></span>
+            <span>{{ club.name }}</span>
+            <span class="badge tabular-nums">{{ club.events.count() }} events</span>
+          </div>
+          <p style="margin:5px 0 0;font-size:0.82rem;color:var(--text-secondary);">{{ club.description }}</p>
+        </div>
+        {% if club.events.count() == 0 %}
+        <form method="POST" action="{{ url_for('admin.delete_club', club_id=club.id) }}" style="margin:0;flex-shrink:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="glass glass-spotlight panel">
+    <h2 style="margin:0 0 14px;font-size:1.05rem;">Add New Club</h2>
+    <form method="POST" action="{{ url_for('admin.clubs') }}" data-validate-form novalidate>
+      {{ form.hidden_tag() }}
+      <fieldset class="form-section" style="padding:14px;margin-bottom:14px;">
+        <legend class="form-section-title">Club Profile</legend>
+        <div class="form-group">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control" ~ (" is-invalid" if form.name.errors else ""), placeholder="e.g., Ashwa Racing", required=True, **{"data-minlength": "2"}) }}
+          {% for err in form.name.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.color.label(class="form-label") }}
+          {{ form.color(class="form-control", type="color", style="height:44px;padding:4px 8px;") }}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          {{ form.description.label(class="form-label") }}
+          {{ form.description(class="form-control", rows="3", placeholder="Short description of club activities...") }}
+        </div>
+      </fieldset>
+      <button type="submit" class="btn btn-primary btn-block">Save Club</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% endblock %}

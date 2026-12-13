@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Liquid Glass Preview{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Design Preview</span>{% endblock %}
+{% block page_title %}Phase 1: Tokens, 3 Glass Levels &amp; Seat Indicators{% endblock %}
+
+{% block content %}
+<div class="grid-3">
+  <section class="glass-l1 panel stagger-item" style="--i:0;">
+    <span class="badge" style="margin-bottom:10px;">Level 1 &middot; Shell</span>
+    <h2 style="margin:0 0 8px;font-size:var(--text-20);">Background Panel</h2>
+    <p style="margin:0;color:var(--text-secondary);font-size:var(--text-13);">
+      Faint fill with 14px blur for navigation rails and backdrop regions.
+    </p>
+  </section>
+
+  <section class="glass-l2 glass-spotlight glass-lift panel stagger-item" style="--i:1;">
+    <span class="badge" style="margin-bottom:10px;">Level 2 &middot; Card</span>
+    <h2 style="margin:0 0 8px;font-size:var(--text-20);">Content Card</h2>
+    <p style="margin:0;color:var(--text-secondary);font-size:var(--text-13);">
+      Medium 22px blur, subtle specular edge, and 3px pointer hover lift.
+    </p>
+  </section>
+
+  <section class="glass-l3 panel stagger-item" style="--i:2;">
+    <span class="badge" style="margin-bottom:10px;">Level 3 &middot; Floating</span>
+    <h2 style="margin:0 0 8px;font-size:var(--text-20);">Overlay &amp; Sticky CTA</h2>
+    <p style="margin:0;color:var(--text-secondary);font-size:var(--text-13);">
+      Strongest 32px blur and brightest edge highlight for search, modals, and toasts.
+    </p>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="glass glass-spotlight panel stagger-item" style="--i:3;">
+    <h2 style="margin:0 0 14px;font-size:var(--text-20);">Seat Indicators (3 States)</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+      <span class="seat-indicator seat-indicator--open" title="19 of 100 registered">
+        <svg class="seat-ring-svg" viewBox="0 0 24 24"><circle class="seat-ring-track" cx="12" cy="12" r="10"/><circle class="seat-ring-arc" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="62.83" data-target-offset="50.89"/></svg>
+        <span>81 seats left</span>
+      </span>
+      <span class="seat-indicator seat-indicator--low" title="44 of 50 registered">
+        <svg class="seat-ring-svg" viewBox="0 0 24 24"><circle class="seat-ring-track" cx="12" cy="12" r="10"/><circle class="seat-ring-arc" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="62.83" data-target-offset="7.54"/></svg>
+        <span>Only 6 left</span>
+      </span>
+      <span class="seat-indicator seat-indicator--full" title="10 of 10 registered">
+        <svg class="seat-ring-svg" viewBox="0 0 24 24"><circle class="seat-ring-track" cx="12" cy="12" r="10"/><circle class="seat-ring-arc" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="62.83" data-target-offset="0"/></svg>
+        <span>Full &middot; Join waitlist</span>
+      </span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      <button type="button" class="btn btn-primary">Primary Action (RV Red)</button>
+      <button type="button" class="btn btn-secondary">Secondary Glass</button>
+      <button type="button" class="btn btn-secondary" disabled>Disabled</button>
+    </div>
+  </section>
+
+  <section class="glass glass-spotlight panel stagger-item" style="--i:4;">
+    <h2 style="margin:0 0 14px;font-size:var(--text-20);">Sora + Inter Type Scale</h2>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="font-display" style="font-size:var(--text-40);line-height:1.1;font-weight:800;">40px Hero Display</div>
+      <div class="font-display" style="font-size:var(--text-28);line-height:1.2;font-weight:700;">28px Page Heading</div>
+      <div class="font-display" style="font-size:var(--text-20);line-height:1.3;font-weight:700;">20px Section Heading</div>
+      <div style="font-size:var(--text-15);">15px Body copy in Inter with tabular numerals: <span class="tabular-nums">12:30 PM &middot; 81 seats left</span></div>
+      <div style="font-size:var(--text-13);color:var(--text-muted);">13px Meta caption &amp; timestamps</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

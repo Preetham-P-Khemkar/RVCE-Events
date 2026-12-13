@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Student Registration{% endblock %}
+
+{% block body %}
+<div class="auth-split-shell">
+  <div class="auth-split">
+    <!-- Left Campus Showcase (Desktop) -->
+    <aside class="glass-l1 auth-showcase">
+      <div>
+        <div class="auth-showcase-brand" style="margin-bottom:26px;">
+          <img
+            src="{{ url_for('static', filename='img/rvce_logo.png') }}"
+            alt="RV College of Engineering Logo"
+            class="auth-showcase-logo"
+          />
+          <div>
+            <div style="font-weight:700;font-size:1.05rem;letter-spacing:-0.01em;">RVCE Events</div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);">Student Onboarding</div>
+          </div>
+        </div>
+
+        <h1 class="auth-showcase-title">Join the RVCE student community.</h1>
+        <p style="margin:0;color:var(--text-secondary);font-size:0.94rem;line-height:1.58;max-width:42ch;">
+          Create your campus profile with your <strong>@{{ allowed_domain }}</strong> address to RSVP for fests, track club schedules, and access digital QR tickets.
+        </p>
+      </div>
+
+      <ul class="auth-feature-list">
+        <li class="auth-feature-item">
+          <span class="auth-feature-icon"><i data-lucide="shield-check" style="width:16px;height:16px;"></i></span>
+          <span>Verified @{{ allowed_domain }} domain access and USN profile</span>
+        </li>
+        <li class="auth-feature-item">
+          <span class="auth-feature-icon"><i data-lucide="ticket" style="width:16px;height:16px;"></i></span>
+          <span>Track active registrations, waitlist position, and attendance history</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Right Registration Form -->
+    <section class="glass glass-spotlight auth-form-panel {% if reg_error or form.errors %}has-auth-error{% endif %}">
+      <div class="auth-mobile-header">
+        <img
+          src="{{ url_for('static', filename='img/rvce_logo.png') }}"
+          alt="RV College of Engineering Logo"
+          style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.4);"
+        />
+        <div>
+          <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:700;">Student Registration</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);">Use your @{{ allowed_domain }} email</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <h2 style="margin:0 0 4px;font-family:var(--font-display);font-size:1.35rem;font-weight:700;">Create student account</h2>
+        <p style="margin:0;font-size:0.85rem;color:var(--text-secondary);">Fill in your academic details below</p>
+      </div>
+
+      {% if reg_error %}
+      <div class="surface-inner" role="alert" style="padding:11px 14px;margin-bottom:16px;border-color:rgba(248,113,113,0.55);background:rgba(215,38,30,0.24);font-size:0.86rem;">
+        {{ reg_error }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('auth.register') }}" data-auth-form novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group">
+            <div class="floating-field">
+              {{ form.name(id="reg-name", class="form-control" ~ (" is-invalid" if form.name.errors else ""), placeholder=" ", required=True) }}
+              {{ form.name.label(class="floating-label", for="reg-name") }}
+            </div>
+            {% for err in form.name.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+          <div class="form-group">
+            <div class="floating-field">
+              {{ form.usn(id="reg-usn", class="form-control" ~ (" is-invalid" if form.usn.errors else ""), placeholder=" ", style="text-transform:uppercase;", required=True) }}
+              {{ form.usn.label(class="floating-label", for="reg-usn") }}
+            </div>
+            {% for err in form.usn.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group">
+            <div class="floating-field floating-field--static">
+              {{ form.department(id="reg-department", class="form-control") }}
+              {{ form.department.label(class="floating-label", for="reg-department") }}
+            </div>
+            {% for err in form.department.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+          <div class="form-group">
+            <div class="floating-field floating-field--static">
+              {{ form.semester(id="reg-semester", class="form-control") }}
+              {{ form.semester.label(class="floating-label", for="reg-semester") }}
+            </div>
+            {% for err in form.semester.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="floating-field">
+            {{ form.email(id="reg-email", class="form-control" ~ (" is-invalid" if form.email.errors else ""), placeholder=" ", autocomplete="email", required=True) }}
+            {{ form.email.label(class="floating-label", for="reg-email") }}
+          </div>
+          {% for err in form.email.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group">
+            <div class="floating-field input-with-toggle">
+              {{ form.password(id="reg-password", class="form-control" ~ (" is-invalid" if form.password.errors else ""), placeholder=" ", autocomplete="new-password", required=True) }}
+              {{ form.password.label(class="floating-label", for="reg-password") }}
+              <button type="button" class="input-toggle-btn" data-toggle-password="reg-password" aria-label="Show password">
+                <i data-lucide="eye" style="width:18px;height:18px;"></i>
+              </button>
+            </div>
+            <div class="strength-track"><div class="strength-fill" id="strength-fill"></div></div>
+            <span id="strength-label" style="font-size:0.74rem;color:var(--text-secondary);">Enter at least 8 characters</span>
+            {% for err in form.password.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+
+          <div class="form-group">
+            <div class="floating-field input-with-toggle">
+              {{ form.confirm_password(id="reg-confirm", class="form-control" ~ (" is-invalid" if form.confirm_password.errors else ""), placeholder=" ", autocomplete="new-password", required=True) }}
+              {{ form.confirm_password.label(class="floating-label", for="reg-confirm") }}
+              <button type="button" class="input-toggle-btn" data-toggle-password="reg-confirm" aria-label="Show password">
+                <i data-lucide="eye" style="width:18px;height:18px;"></i>
+              </button>
+            </div>
+            {% for err in form.confirm_password.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" data-loading-text="Creating account..." style="margin-top:6px;padding:12px;">
+          <i data-lucide="user-plus" style="width:17px;height:17px;"></i>
+          <span>Create Student Account</span>
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:18px;font-size:0.85rem;color:var(--text-secondary);">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" style="color:#ffffff;font-weight:600;text-decoration:underline;text-underline-offset:3px;">
+          Sign in
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <p style="margin:20px 0 0;text-align:center;font-size:0.78rem;color:var(--text-secondary);max-width:520px;">
+    Student project. Not an official RVCE portal. Do not use your real college password.
+  </p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

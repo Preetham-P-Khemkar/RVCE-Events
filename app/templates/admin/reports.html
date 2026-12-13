@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}Attendance Reports{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Reports</span>{% endblock %}
+{% block page_title %}Attendance &amp; Reports{% endblock %}
+
+{% block content %}
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+  <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">
+    Track seat utilization, check-in conversion, and download CSV attendance sheets.
+  </p>
+  <a href="{{ url_for('admin.export_all_csv') }}" class="btn btn-primary">
+    <i data-lucide="download" style="width:16px;height:16px;"></i>
+    <span>Export All CSV</span>
+  </a>
+</div>
+
+<section class="glass glass-spotlight panel">
+  <h2 style="margin:0 0 14px;font-size:1.05rem;">Event Attendance Summary</h2>
+  <div class="table-wrap">
+    <table class="glass-table responsive-table">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Seats</th>
+          <th>Waitlist</th>
+          <th>Checked In</th>
+          <th>Export</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary %}
+        <tr>
+          <td data-label="Event" data-stack-mobile="true">
+            <a href="{{ url_for('events.detail', event_id=row.event.id) }}" style="color:#fff;font-weight:600;text-decoration:none;">{{ row.event.title }}</a>
+            <div style="font-size:0.75rem;color:var(--text-secondary);">{{ row.event.club.name }} &middot; {{ row.event.venue }}</div>
+          </td>
+          <td data-label="Date" class="tabular-nums">{{ row.event.start_at.strftime('%d %b %Y') }}</td>
+          <td data-label="Status"><span class="badge badge-{{ row.event.status }}">{{ row.event.status|title }}</span></td>
+          <td data-label="Seats">{{ seat_indicator(row.event) }}</td>
+          <td data-label="Waitlist" class="tabular-nums">{{ row.waitlisted }}</td>
+          <td data-label="Checked In" class="tabular-nums">{{ row.checked_in }} ({{ row.attendance_rate }}%)</td>
+          <td data-label="Export">
+            <a href="{{ url_for('admin.export_event_csv', event_id=row.event.id) }}" class="btn btn-secondary btn-sm">CSV</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;color:var(--text-secondary);">No event data available.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

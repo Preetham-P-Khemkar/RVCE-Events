@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Event Approvals{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Approvals</span>{% endblock %}
+{% block page_title %}Event Approvals{% endblock %}
+
+{% block content %}
+<section class="glass glass-spotlight panel">
+  <h2 style="margin:0 0 14px;font-size:1.08rem;">Pending Review ({{ pending_events|length }})</h2>
+
+  {% if pending_events %}
+  <div class="table-wrap">
+    <table class="glass-table responsive-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Club &amp; Organizer</th>
+          <th>Date &amp; Time</th>
+          <th>Venue</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in pending_events %}
+        <tr>
+          <td data-label="Title" data-stack-mobile="true">
+            <a href="{{ url_for('events.detail', event_id=ev.id) }}" style="color:#fff;font-weight:600;text-decoration:none;">{{ ev.title }}</a>
+            <div style="font-size:0.75rem;color:var(--text-secondary);">{{ ev.category }} &middot; Cap {{ ev.capacity }}</div>
+          </td>
+          <td data-label="Club & Organizer" data-stack-mobile="true">
+            <div>{{ ev.club.name }}</div>
+            <div style="font-size:0.76rem;color:var(--text-secondary);">{{ ev.organizer.name }}</div>
+          </td>
+          <td data-label="Date & Time" class="tabular-nums">{{ ev.start_at.strftime('%d %b %Y, %I:%M %p') }} &ndash; {{ ev.end_at.strftime('%I:%M %p') }}</td>
+          <td data-label="Venue">{{ ev.venue }}</td>
+          <td data-label="Actions" data-stack-mobile="true">
+            <div class="inline-action-form" style="gap:8px;">
+              <form method="POST" action="{{ url_for('admin.approve_event_route', event_id=ev.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.reject_event_route', event_id=ev.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:24px 10px;">
+    <p style="margin:0;">No pending events awaiting approval.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="glass panel">
+  <h2 style="margin:0 0 14px;font-size:1.05rem;">Recently Reviewed</h2>
+  <div class="table-wrap">
+    <table class="glass-table responsive-table">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Club</th>
+          <th>Venue</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_reviewed %}
+        <tr>
+          <td data-label="Event"><a href="{{ url_for('events.detail', event_id=ev.id) }}" style="color:#fff;font-weight:600;text-decoration:none;">{{ ev.title }}</a></td>
+          <td data-label="Club">{{ ev.club.name }}</td>
+          <td data-label="Venue">{{ ev.venue }}</td>
+          <td data-label="Status"><span class="badge badge-{{ ev.status }}">{{ ev.status|title }}</span></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" style="text-align:center;color:var(--text-secondary);">No recently reviewed events.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

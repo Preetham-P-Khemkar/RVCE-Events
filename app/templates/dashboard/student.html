@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Home</span>{% endblock %}
+{% block page_title %}Welcome, {{ current_user.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .student-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+  .hero-event-wrap {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+  .hero-event-cover {
+    width: 120px;
+    height: 120px;
+    border-radius: 20px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 12px 30px rgba(6, 5, 20, 0.45);
+  }
+  .countdown-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: var(--text-13);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+  @media (max-width: 960px) {
+    .student-top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .hero-event-wrap {
+      flex-direction: column;
+    }
+    .hero-event-cover {
+      width: 96px;
+      height: 96px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Asymmetric Row: Next Event Hero + Your Tickets -->
+<div class="student-top-grid">
+  <!-- Hero Next Event -->
+  <section class="glass glass-spotlight panel stagger-item" style="--i:0;display:flex;flex-direction:column;justify-content:space-between;gap:20px;">
+    {% if hero_event %}
+    <div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+        <span style="font-size:var(--text-13);font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);">
+          {% if hero_reg %}Your Next Event{% else %}Up Next on Campus{% endif %}
+        </span>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          {% if hero_event.is_ongoing %}
+          <span class="badge badge-live"><span class="live-dot"></span>Happening now</span>
+          {% else %}
+          <span
+            class="countdown-pill"
+            data-countdown-target="{{ hero_event.start_at.isoformat(timespec='seconds') }}"
+            data-server-now="{{ now_iso }}"
+          >
+            <i data-lucide="clock" style="width:13px;height:13px;"></i>
+            <span data-countdown-text>Starting soon</span>
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="hero-event-wrap">
+        <img src="{{ event_cover_url(hero_event) }}" alt="{{ hero_event.title }}" class="hero-event-cover" />
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;">
+            <span class="badge"><span class="cat-dot" style="background:{{ hero_event.category_color }};"></span>{{ hero_event.category }}</span>
+            <span class="badge"><span class="club-dot" style="background:{{ hero_event.club.color }};"></span>{{ hero_event.club.name }}</span>
+          </div>
+          <h2 style="margin:0 0 8px;font-size:var(--text-28);line-height:1.15;">
+            <a href="{{ url_for('events.detail', event_id=hero_event.id) }}" style="color:#fff;text-decoration:none;">{{ hero_event.title }}</a>
+          </h2>
+          <div class="tabular-nums" style="display:flex;flex-direction:column;gap:4px;font-size:var(--text-15);color:var(--text-secondary);">
+            <span><i data-lucide="calendar" style="width:14px;height:14px;vertical-align:-2px;"></i> {{ hero_event.start_at.strftime('%a, %d %b %Y · %I:%M %p') }} &ndash; {{ hero_event.end_at.strftime('%I:%M %p') }}</span>
+            <span><i data-lucide="map-pin" style="width:14px;height:14px;vertical-align:-2px;"></i> {{ hero_event.venue }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.10);">
+      {{ seat_indicator(hero_event) }}
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="{{ url_for('events.detail', event_id=hero_event.id) }}" class="btn btn-secondary btn-sm">Details</a>
+        {% if hero_reg and hero_reg.status == 'registered' %}
+          <a href="{{ url_for('checkin.my_tickets', highlight=hero_reg.id) }}" class="btn btn-primary">
+            <i data-lucide="qr-code" style="width:16px;height:16px;"></i>
+            <span>Show My Ticket</span>
+          </a>
+        {% elif hero_reg and hero_reg.status == 'waitlisted' %}
+          <a href="{{ url_for('events.detail', event_id=hero_event.id) }}" class="btn btn-secondary">
+            <i data-lucide="clock" style="width:16px;height:16px;"></i>
+            <span>On Waitlist</span>
+          </a>
+        {% elif hero_event.has_started or hero_event.status != 'approved' %}
+          <button type="button" class="btn btn-secondary" disabled>Registration Closed</button>
+        {% elif hero_event.is_full %}
+          <form method="POST" action="{{ url_for('events.register', event_id=hero_event.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-primary">Join Waitlist</button>
+          </form>
+        {% else %}
+          <form method="POST" action="{{ url_for('events.register', event_id=hero_event.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="ticket" style="width:16px;height:16px;"></i>
+              <span>Register</span>
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:28px 16px;">
+      <div class="empty-state-icon"><i data-lucide="calendar-days" style="width:22px;height:22px;"></i></div>
+      <h2 style="margin:0 0 6px;font-size:var(--text-20);color:#fff;">No upcoming events right now</h2>
+      <p style="margin:0 0 16px;font-size:var(--text-15);">Check the calendar or explore past events in the archive.</p>
+      <a href="{{ url_for('calendar.index') }}" class="btn btn-primary btn-sm">Open Calendar</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Your Tickets -->
+  <section class="glass glass-spotlight panel stagger-item" style="--i:1;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <h2 style="margin:0;font-size:var(--text-20);">Your Tickets</h2>
+      <a href="{{ url_for('checkin.my_tickets') }}" class="btn btn-secondary btn-sm">All Tickets</a>
+    </div>
+
+    {% if my_regs %}
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for reg in my_regs[:3] %}
+      <div class="surface-inner" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+            <span class="badge badge-{{ reg.status }}" style="padding:2px 8px;font-size:0.7rem;">{{ reg.status|title }}</span>
+            {% if reg.event.is_ongoing %}
+            <span class="badge badge-live" style="padding:2px 8px;font-size:0.7rem;">Happening now</span>
+            {% endif %}
+          </div>
+          <a href="{{ url_for('events.detail', event_id=reg.event.id) }}" style="display:block;font-weight:600;font-size:0.92rem;color:#fff;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ reg.event.title }}</a>
+          <div class="tabular-nums" style="font-size:var(--text-13);color:var(--text-secondary);">
+            {{ reg.event.start_at.strftime('%d %b · %I:%M %p') }} &middot; {{ reg.event.venue }}
+          </div>
+        </div>
+        {% if reg.status == 'registered' %}
+        <a href="{{ url_for('checkin.my_tickets', highlight=reg.id) }}" class="btn btn-secondary btn-sm" style="flex-shrink:0;">QR</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:22px 12px;margin:auto 0;">
+      <div class="empty-state-icon"><i data-lucide="ticket" style="width:22px;height:22px;"></i></div>
+      <h3 style="margin:0 0 6px;font-size:1rem;color:#fff;">No tickets yet</h3>
+      <p style="margin:0 0 16px;font-size:var(--text-13);color:var(--text-secondary);">
+        Register for any upcoming campus event to generate your QR entry pass.
+      </p>
+      <a href="{{ url_for('events.list_events') }}" class="btn btn-secondary btn-sm">Browse Events</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Club Filter Chips + This Week Timeline -->
+<section class="glass glass-spotlight panel stagger-item" style="--i:2;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
+    <div>
+      <h2 style="margin:0;font-size:var(--text-20);">This Week on Campus</h2>
+      <p style="margin:2px 0 0;font-size:var(--text-13);color:var(--text-muted);">Upcoming sessions over the next 7 days</p>
+    </div>
+    <a href="{{ url_for('calendar.index') }}" class="btn btn-secondary btn-sm">Full Calendar</a>
+  </div>
+
+  <!-- Club Filter Chips -->
+  <div class="palette-chips" style="margin-top:0;margin-bottom:18px;" role="tablist" aria-label="Filter this week by club">
+    <button type="button" class="palette-chip active" data-week-club="all">All Clubs</button>
+    {% for club in clubs %}
+    <button type="button" class="palette-chip" data-week-club="{{ club.id }}" style="display:inline-flex;align-items:center;gap:6px;">
+      <span class="club-dot" style="background:{{ club.color }};"></span>
+      <span>{{ club.name }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  {% if week_groups %}
+  <div id="week-timeline" style="display:flex;flex-direction:column;gap:18px;">
+    {% for grp in week_groups %}
+    <div class="week-day-group" data-day-group>
+      <div class="timeline-day-label">{{ grp.label }}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for ev in grp.events %}
+        <a
+          href="{{ url_for('events.detail', event_id=ev.id) }}"
+          class="surface-inner week-event-row"
+          data-club-id="{{ ev.club_id }}"
+          style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-decoration:none;color:#fff;"
+        >
+          <div style="display:flex;align-items:center;gap:14px;min-width:190px;flex:1;">
+            <span class="tabular-nums" style="font-size:var(--text-13);font-weight:600;color:var(--text-secondary);min-width:68px;">
+              {{ ev.start_at.strftime('%I:%M %p').lstrip('0') }}
+            </span>
+            <div style="min-width:0;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-weight:600;font-size:0.94rem;">
+                <span class="cat-dot" style="background:{{ ev.category_color }};"></span>
+                <span>{{ ev.title }}</span>
+                {% if ev.is_ongoing %}
+                <span class="badge badge-live" style="padding:2px 8px;font-size:0.7rem;"><span class="live-dot"></span>Happening now</span>
+                {% endif %}
+                {% if ev.id in my_reg_by_event %}
+                <span class="badge badge-{{ my_reg_by_event[ev.id].status }}" style="padding:2px 8px;font-size:0.7rem;">{{ my_reg_by_event[ev.id].status|title }}</span>
+                {% endif %}
+              </div>
+              <div style="font-size:var(--text-13);color:var(--text-secondary);">
+                {{ ev.club.name }} &middot; {{ ev.venue }}
+              </div>
+            </div>
+          </div>
+          {{ seat_indicator(ev) }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="week-empty-filter" class="empty-state" style="display:none;padding:24px 12px;">
+    <p style="margin:0;">No events scheduled this week for the selected club.</p>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:24px 12px;">
+    <p style="margin:0 0 12px;">No events scheduled for the next 7 days.</p>
+    <a href="{{ url_for('events.list_events') }}" class="btn btn-secondary btn-sm">Browse All Upcoming</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

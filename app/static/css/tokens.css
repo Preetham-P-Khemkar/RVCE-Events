@@ -1,0 +1,87 @@
+:root {
+  /* Typography */
+  --font-display: "Sora", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Type Scale: 40 / 28 / 20 / 15 / 13 */
+  --text-40: 2.5rem;
+  --text-28: 1.75rem;
+  --text-20: 1.25rem;
+  --text-15: 0.9375rem;
+  --text-13: 0.8125rem;
+
+  /* 8px Spacing Grid */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+
+  /* Campus at Dusk Palette */
+  --bg-base: #0D0B24;
+  --rv-navy: #231C6E;
+  --rv-red: #D7261E;
+  --rv-red-hover: #E1352D;
+  --dusk-warm: #B9907A;
+
+  /* Text Colors (>= 4.5:1 WCAG AA) */
+  --text-primary: #F8F8FC;
+  --text-secondary: rgba(236, 236, 248, 0.78);
+  --text-muted: rgba(226, 226, 244, 0.62);
+  --text-dark: #0D0B24;
+
+  /* 3 Liquid Glass Levels */
+  --glass-l1-bg: rgba(15, 13, 40, 0.46);
+  --glass-l1-border: rgba(255, 255, 255, 0.14);
+
+  --glass-l2-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(16, 14, 44, 0.18) 100%);
+  --glass-l2-border: rgba(255, 255, 255, 0.24);
+
+  --glass-l3-bg: linear-gradient(155deg, rgba(30, 26, 68, 0.82) 0%, rgba(14, 12, 36, 0.78) 100%);
+  --glass-l3-border: rgba(255, 255, 255, 0.34);
+
+  --inner-fill: rgba(13, 11, 36, 0.34);
+  --inner-fill-hover: rgba(255, 255, 255, 0.11);
+
+  /* Radii */
+  --radius-card: 24px;
+  --radius-md: 16px;
+  --radius-input: 14px;
+  --radius-chip: 10px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-l2:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px rgba(6, 5, 20, 0.42);
+  --shadow-l3:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+    0 22px 58px rgba(4, 3, 16, 0.65);
+
+  /* Motion Tokens */
+  --fast: 140ms;
+  --base: 240ms;
+  --slow: 420ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Semantic & Category Dots */
+  --cat-technical: #60A5FA;
+  --cat-cultural: #F472B6;
+  --cat-sports: #34D399;
+  --cat-workshop: #A78BFA;
+  --cat-seminar: #FBBF24;
+  --cat-placement: #22D3EE;
+
+  --status-success: #34D399;
+  --status-warning: #FBBF24;
+  --status-danger: #F87171;
+  --status-info: #60A5FA;
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --topbar-mobile-height: 64px;
+}

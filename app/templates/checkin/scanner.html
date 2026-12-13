@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Event Check-in{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Check-in</span>{% endblock %}
+{% block page_title %}Attendee Check-in{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <!-- Scanner + Manual Entry -->
+  <section class="glass glass-spotlight panel">
+    <h2 style="margin:0 0 12px;font-size:1.05rem;">Scan or Enter Ticket</h2>
+
+    {% if manageable_events %}
+    <div class="form-group">
+      <label class="form-label" for="scanner-event-select">Select Event</label>
+      <select id="scanner-event-select" class="form-control">
+        {% for ev in manageable_events %}
+        <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
+          {{ ev.title }} ({{ ev.start_at.strftime('%d %b') }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <button type="button" id="start-qr-btn" class="btn btn-primary btn-sm">
+        <i data-lucide="camera" style="width:15px;height:15px;"></i> Start Camera Scanner
+      </button>
+      <button type="button" id="stop-qr-btn" class="btn btn-secondary btn-sm" style="display:none;">
+        Stop Camera
+      </button>
+    </div>
+
+    <div id="scanner-viewport" class="scanner-viewport" style="display:none;">
+      <div id="qr-reader"></div>
+      <div id="scanner-overlay" class="scanner-overlay" style="display:none;" aria-hidden="true">
+        <div class="scanner-reticle"></div>
+        <div class="scanner-line"></div>
+      </div>
+    </div>
+
+    <div id="live-scan-result" style="display:{% if scan_result %}block{% else %}none{% endif %};margin-bottom:14px;" aria-live="polite">
+      {% if scan_result %}
+      {% set state_cls = 'success' if scan_result.outcome == 'success' else ('duplicate' if scan_result.outcome == 'duplicate' else 'invalid') %}
+      <div class="checkin-state-card checkin-state--{{ state_cls }}">
+        <div class="checkin-state-icon">
+          <i data-lucide="{% if scan_result.outcome == 'success' %}check-circle-2{% elif scan_result.outcome == 'duplicate' %}alert-triangle{% else %}x-circle{% endif %}" style="width:20px;height:20px;"></i>
+        </div>
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:1rem;margin-bottom:4px;color:#fff;">
+            {% if scan_result.outcome == 'success' %}Check-In Confirmed{% elif scan_result.outcome == 'duplicate' %}Duplicate Ticket{% else %}Check-In Rejected{% endif %}
+          </div>
+          <div style="font-size:0.88rem;line-height:1.45;">{{ scan_result.message }}</div>
+          {% if scan_result.attendee %}
+          <div style="margin-top:6px;font-size:0.78rem;color:var(--text-secondary);">
+            {{ scan_result.attendee }}{% if scan_result.usn %} &middot; {{ scan_result.usn }}{% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <form method="POST" action="{{ url_for('checkin.scanner') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if selected_event %}
+      <input type="hidden" name="event_id" value="{{ selected_event.id }}" />
+      {% endif %}
+      <div class="form-group">
+        <label class="form-label" for="manual-token-input">Manual Ticket Code Entry</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="manual-token-input" type="text" name="token" class="form-control" style="flex:1;min-width:190px;" placeholder="Paste or type ticket token..." required />
+          <button type="submit" class="btn btn-primary">Verify</button>
+        </div>
+      </div>
+      <p style="margin:0;font-size:0.76rem;color:var(--text-muted);">
+        Note: Browser camera scanning requires localhost or HTTPS. Manual code verification works in all environments.
+      </p>
+    </form>
+    {% else %}
+    <div class="empty-state" style="padding:24px 10px;">
+      <p style="margin:0;">No approved events available to check in yet.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Event Check-in Summary -->
+  {% if selected_event %}
+  <section class="glass glass-spotlight panel">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;font-size:1.05rem;">{{ selected_event.title }}</h2>
+        <span style="font-size:0.8rem;color:var(--text-secondary);">{{ selected_event.venue }} &middot; {{ selected_event.start_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+      </div>
+      <span class="badge badge-success tabular-nums">{{ selected_event.checked_in_count }} of {{ selected_event.registered_count }} checked in</span>
+    </div>
+
+    <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+      <table class="glass-table responsive-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in attendees %}
+          <tr>
+            <td data-label="Student" data-stack-mobile="true">
+              <div style="font-weight:600;">{{ reg.user.name }}</div>
+              <div style="font-size:0.76rem;color:var(--text-secondary);">{{ reg.user.usn or reg.user.email }} &middot; {{ reg.user.department }}</div>
+            </td>
+            <td data-label="Status">
+              {% if reg.is_checked_in %}
+                <span class="badge badge-success tabular-nums">In ({{ reg.checked_in_at.strftime('%I:%M %p') }})</span>
+              {% else %}
+                <span class="badge badge-{{ reg.status }}">{{ reg.status|title }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Action">
+              {% if reg.status == 'registered' and not reg.is_checked_in %}
+              <form method="POST" action="{{ url_for('checkin.scanner') }}" class="inline-action-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="event_id" value="{{ selected_event.id }}" />
+                <input type="hidden" name="token" value="{{ reg.ticket_token }}" />
+                <button type="submit" class="btn btn-primary btn-sm">Check In</button>
+              </form>
+              {% elif reg.is_checked_in %}
+                <span style="font-size:0.76rem;color:var(--text-muted);">Done</span>
+              {% else %}
+                <span style="font-size:0.76rem;color:var(--text-muted);">Waitlist</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="3" style="text-align:center;color:var(--text-secondary);">No registrations yet for this event.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="{{ url_for('static', filename='js/checkin.js') }}"></script>
+{% endblock %}

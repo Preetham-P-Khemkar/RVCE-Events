@@ -1,0 +1,117 @@
+<aside class="sidebar glass-l1" id="app-sidebar" aria-label="Primary Navigation">
+  <div class="nav-glider" id="sidebar-nav-glider" aria-hidden="true"></div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand" style="flex:1;margin-bottom:10px;">
+      <img src="{{ url_for('static', filename='img/rvce_logo.png') }}" alt="RVCE Logo" class="brand-logo" />
+      <div class="brand-text">
+        <span class="brand-name">RVCE Events</span>
+        <span class="brand-sub">Campus Portal</span>
+      </div>
+    </a>
+    <button type="button" id="close-drawer-btn" class="btn btn-secondary btn-icon sidebar-close-btn" aria-label="Close navigation" style="margin-bottom:10px;">
+      <i data-lucide="x" style="width:16px;height:16px;"></i>
+    </button>
+  </div>
+
+  {% set active_club_id = request.args.get('club_id', type=int) %}
+
+  <div class="nav-section-label">General</div>
+  <ul class="nav-list">
+    <li>
+      <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('events.list_events') }}" class="nav-link {% if request.blueprint == 'events' and not active_club_id %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="calendar-range"></i><span>Events</span></span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('calendar.index') }}" class="nav-link {% if request.blueprint == 'calendar' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="calendar-days"></i><span>Calendar</span></span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('checkin.my_tickets') }}" class="nav-link {% if request.endpoint == 'checkin.my_tickets' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="ticket"></i><span>My Tickets</span></span>
+      </a>
+    </li>
+  </ul>
+
+  {% if current_user.is_authenticated and current_user.can_manage_events %}
+  <div class="nav-section-label">Manage</div>
+  <ul class="nav-list">
+    <li>
+      <a href="{{ url_for('checkin.scanner') }}" class="nav-link {% if request.endpoint == 'checkin.scanner' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="scan-line"></i><span>Check-in</span></span>
+      </a>
+    </li>
+    {% if current_user.is_admin %}
+    <li>
+      <a href="{{ url_for('admin.approvals') }}" class="nav-link {% if request.endpoint == 'admin.approvals' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="check-circle-2"></i><span>Approvals</span></span>
+        {% if pending_approvals_count %}
+        <span class="nav-badge">{{ pending_approvals_count }}</span>
+        {% endif %}
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('admin.reports') }}" class="nav-link {% if request.endpoint == 'admin.reports' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="bar-chart-3"></i><span>Reports</span></span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('admin.users') }}" class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="users"></i><span>Users</span></span>
+        {% if pending_accounts_count %}
+        <span class="nav-badge">{{ pending_accounts_count }}</span>
+        {% endif %}
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('admin.clubs') }}" class="nav-link {% if request.endpoint == 'admin.clubs' %}active{% endif %}">
+        <span class="nav-link-left"><i data-lucide="award"></i><span>Clubs</span></span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+  {% endif %}
+
+  <div class="nav-section-label">Clubs</div>
+  <ul class="nav-list">
+    {% for club in sidebar_clubs %}
+    <li>
+      <a href="{{ url_for('events.list_events', club_id=club.id) }}" class="nav-link {% if active_club_id == club.id %}active{% endif %}">
+        <span class="nav-link-left">
+          <span class="club-dot" style="background:{{ club.color }};"></span>
+          <span>{{ club.name }}</span>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="sidebar-footer">
+    {% if current_user.is_authenticated %}
+    <div class="user-card surface-inner">
+      <div class="user-card-info">
+        <span class="avatar" style="background:{{ current_user.avatar_color }};">{{ current_user.initials }}</span>
+        <div class="user-meta">
+          <div class="user-name">{{ current_user.name }}</div>
+          <div class="user-sub">{{ current_user.usn or current_user.role|title }}</div>
+        </div>
+      </div>
+      <form method="POST" action="{{ url_for('auth.logout') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-secondary btn-icon" title="Sign out" aria-label="Sign out">
+          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-block">Sign In</a>
+    {% endif %}
+  </div>
+</aside>

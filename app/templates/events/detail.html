@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block breadcrumb_extra %}
+  <span>&rsaquo;</span><a href="{{ url_for('events.list_events') }}">Events</a>
+  <span>&rsaquo;</span><span>{{ event.title }}</span>
+{% endblock %}
+{% block page_title %}Event Details{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  .detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "hero meta"
+      "date meta"
+      "map actions"
+      "about actions";
+    gap: 18px;
+    align-items: start;
+  }
+  .area-hero { grid-area: hero; }
+  .area-date { grid-area: date; }
+  .area-map { grid-area: map; }
+  .area-meta { grid-area: meta; }
+  .area-about { grid-area: about; }
+  .area-actions { grid-area: actions; }
+
+  @media (max-width: 900px) {
+    .detail-layout {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "hero"
+        "date"
+        "map"
+        "meta"
+        "about"
+        "actions";
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="event-tint-layer" style="--event-tint-rgb: {{ cover_tint_rgb }};" aria-hidden="true"></div>
+<div class="detail-layout" style="position:relative;z-index:1;">
+  <!-- 1. Cover, Large Title & Seat Indicator -->
+  <section class="glass glass-spotlight panel area-hero">
+    <div class="event-hero-row">
+      <div class="event-hero-left">
+        <img src="{{ event_cover_url(event) }}" alt="{{ event.title }} cover" class="event-cover-square" />
+        <div style="min-width:0;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <span class="badge"><span class="cat-dot" style="background:{{ event.category_color }};"></span>{{ event.category }}</span>
+            {% if event.is_ongoing %}
+            <span class="badge badge-live"><span class="live-dot"></span>Happening now</span>
+            {% else %}
+            <span class="badge badge-{{ event.status }}">{{ event.status|title }}</span>
+            {% endif %}
+            {% if event.visibility == 'college' %}
+            <span class="badge">RVCE Only</span>
+            {% endif %}
+          </div>
+          <h2 class="event-detail-title">{{ event.title }}</h2>
+        </div>
+      </div>
+
+      {{ seat_indicator(event) }}
+    </div>
+  </section>
+
+  <!-- 2. Date Badge + Full Date & Time -->
+  <section class="glass panel area-date" style="padding:16px 20px;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="date-pill">
+        <span class="date-pill-month">{{ event.start_at.strftime('%b') }}</span>
+        <span class="date-pill-day">{{ event.start_at.day }}</span>
+      </div>
+      <div>
+        <div style="font-size:1rem;font-weight:600;">{{ event.start_at.strftime('%A, %d %B %Y') }}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--text-secondary);font-size:0.86rem;">
+          <i data-lucide="clock" style="width:14px;height:14px;"></i>
+          <span>{{ event.start_at.strftime('%I:%M %p') }} &ndash; {{ event.end_at.strftime('%I:%M %p') }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Glass Map Card with Leaflet + Get Direction -->
+  <section class="glass glass-spotlight event-map-card area-map">
+    <div id="event-mini-map" class="event-mini-map" data-lat="{{ event.lat }}" data-lng="{{ event.lng }}" data-venue="{{ event.venue }}"></div>
+    <div style="flex:1;min-width:0;">
+      <div style="display:flex;align-items:flex-start;gap:7px;margin-bottom:10px;">
+        <i data-lucide="map-pin" style="width:16px;height:16px;flex-shrink:0;margin-top:2px;"></i>
+        <div>
+          <div style="font-weight:600;font-size:0.95rem;">{{ event.venue }}</div>
+          <div style="font-size:0.78rem;color:var(--text-secondary);">RV College of Engineering, Mysuru Road</div>
+        </div>
+      </div>
+      <a
+        href="https://www.google.com/maps/dir/?api=1&destination={{ event.lat }},{{ event.lng }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-primary btn-sm"
+      >
+        <i data-lucide="navigation" style="width:13px;height:13px;"></i>
+        <span>Get Direction</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. Hosted By & People Going -->
+  <section class="glass glass-spotlight panel area-meta">
+    <div class="event-meta-row" style="padding-top:0;">
+      <span style="color:var(--text-secondary);font-size:0.9rem;">Hosted By</span>
+      <span class="badge" style="padding:5px 12px;font-size:0.82rem;">
+        <span class="club-dot" style="background:{{ event.club.color }};"></span>
+        <span>{{ event.club.name }} &middot; {{ event.organizer.name }}</span>
+      </span>
+    </div>
+
+    <div class="event-meta-row" style="padding-bottom:0;">
+      <div>
+        <div style="font-size:0.9rem;">People Going</div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);">
+          ({{ event.registered_count }} People{% if event.waitlist_count %} &middot; {{ event.waitlist_count }} waitlisted{% endif %})
+        </div>
+      </div>
+      <div class="avatar-stack" tabindex="0" aria-label="Attendees going">
+        {% for person in attendees %}
+        <span class="avatar avatar-sm" style="background:{{ person.avatar_color }};" title="{{ person.name }}">{{ person.initials }}</span>
+        {% else %}
+        <span style="font-size:0.8rem;color:var(--text-muted);">Be the first</span>
+        {% endfor %}
+        {% if event.registered_count > attendees|length %}
+        <span class="avatar avatar-sm" style="background:rgba(255,255,255,0.22);">+{{ event.registered_count - attendees|length }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if user_reg and user_reg.status in ('registered', 'waitlisted') %}
+    <div class="surface-inner" style="margin-top:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);">Your Status</div>
+        <div style="font-weight:600;font-size:0.92rem;">
+          {% if user_reg.status == 'registered' %}
+            Confirmed Seat {% if user_reg.is_checked_in %}(Checked In){% endif %}
+          {% else %}
+            Waitlist Position #{{ waitlist_position }}
+          {% endif %}
+        </div>
+      </div>
+      <span class="badge badge-{{ user_reg.status }}">{{ user_reg.status|title }}</span>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- 5. About Event -->
+  <section class="glass panel area-about">
+    <h3 style="margin:0 0 10px;font-size:1.05rem;">About Event</h3>
+    <div style="color:var(--text-secondary);font-size:0.93rem;line-height:1.68;white-space:pre-line;">{{ event.description }}</div>
+  </section>
+
+  <!-- 6. Sticky Bottom CTA + Organizer/Admin Controls -->
+  <div class="area-actions">
+    {% if current_user.is_admin or (current_user.is_organizer and event.organizer_id == current_user.id) %}
+    <div class="glass panel" style="margin-bottom:14px;">
+      <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:10px;font-weight:600;">Event Management</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <a href="{{ url_for('events.edit', event_id=event.id) }}" class="btn btn-secondary btn-sm">
+          <i data-lucide="pencil" style="width:14px;height:14px;"></i> Edit
+        </a>
+        <a href="{{ url_for('checkin.scanner', event_id=event.id) }}" class="btn btn-secondary btn-sm">
+          <i data-lucide="users" style="width:14px;height:14px;"></i> Attendees ({{ event.checked_in_count }} of {{ event.registered_count }} checked in)
+        </a>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.export_event_csv', event_id=event.id) }}" class="btn btn-secondary btn-sm">
+          <i data-lucide="download" style="width:14px;height:14px;"></i> Export CSV
+        </a>
+        {% endif %}
+      </div>
+
+      {% if current_user.is_admin and event.status == 'pending' %}
+      <div style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--glass-border-subtle);">
+        <form method="POST" action="{{ url_for('admin.approve_event_route', event_id=event.id) }}" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-success btn-block btn-sm">Approve</button>
+        </form>
+        <form method="POST" action="{{ url_for('admin.reject_event_route', event_id=event.id) }}" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-danger btn-block btn-sm">Reject</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="sticky-cta-bar glass-l3">
+      {% if (current_user.is_admin or (current_user.is_organizer and event.organizer_id == current_user.id)) and event.status == 'approved' and not event.is_past %}
+        <a href="{{ url_for('checkin.scanner', event_id=event.id) }}" class="btn btn-primary btn-block" style="padding:14px 20px;font-size:0.96rem;">
+          <i data-lucide="scan-line" style="width:18px;height:18px;"></i>
+          <span>Check In Event</span>
+        </a>
+      {% elif user_reg and user_reg.status == 'registered' and event.status == 'approved' and not event.is_past %}
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <a href="{{ url_for('checkin.my_tickets', highlight=user_reg.id) }}" class="btn btn-primary btn-block" style="padding:14px 20px;font-size:0.96rem;">
+            <i data-lucide="qr-code" style="width:18px;height:18px;"></i>
+            <span>Show My Ticket</span>
+          </a>
+          {% if not user_reg.is_checked_in and not event.has_started %}
+          <form method="POST" action="{{ url_for('events.cancel', event_id=event.id) }}" data-confirm="Cancel your registration for {{ event.title }}?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-secondary btn-block btn-sm">Cancel Registration</button>
+          </form>
+          {% elif event.has_started and not user_reg.is_checked_in %}
+          <div style="text-align:center;font-size:0.76rem;color:var(--text-muted);">Registration &amp; cancellation closed (event started). Check-in remains open until {{ event.end_at.strftime('%I:%M %p') }}.</div>
+          {% endif %}
+        </div>
+      {% elif event.status != 'approved' or event.has_started %}
+        <button type="button" class="btn btn-secondary btn-block" disabled style="padding:14px 20px;">
+          <i data-lucide="lock" style="width:17px;height:17px;"></i>
+          <span>Registration Closed</span>
+        </button>
+      {% elif user_reg and user_reg.status == 'waitlisted' %}
+        <form method="POST" action="{{ url_for('events.cancel', event_id=event.id) }}" data-confirm="Leave the waitlist for {{ event.title }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-secondary btn-block" style="padding:14px 20px;">
+            <i data-lucide="clock" style="width:17px;height:17px;"></i>
+            <span>On Waitlist (#{{ waitlist_position }}) &ndash; Leave Waitlist</span>
+          </button>
+        </form>
+      {% elif event.is_full %}
+        <form method="POST" action="{{ url_for('events.register', event_id=event.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-primary btn-block" style="padding:14px 20px;font-size:0.96rem;">
+            <i data-lucide="list-plus" style="width:18px;height:18px;"></i>
+            <span>Join Waitlist</span>
+          </button>
+        </form>
+      {% else %}
+        <form method="POST" action="{{ url_for('events.register', event_id=event.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-primary btn-block" style="padding:14px 20px;font-size:0.96rem;">
+            <i data-lucide="ticket" style="width:18px;height:18px;"></i>
+            <span>Register</span>
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const mapEl = document.getElementById("event-mini-map");
+    if (!mapEl || typeof L === "undefined") return;
+    const lat = parseFloat(mapEl.dataset.lat);
+    const lng = parseFloat(mapEl.dataset.lng);
+    const map = L.map(mapEl, {
+      zoomControl: false,
+      attributionControl: false,
+      dragging: false,
+      scrollWheelZoom: false
+    }).setView([lat, lng], 16);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19
+    }).addTo(map);
+    L.marker([lat, lng]).addTo(map);
+  });
+</script>
+{% endblock %}

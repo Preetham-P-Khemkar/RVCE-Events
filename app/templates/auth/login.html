@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block body %}
+<div class="auth-split-shell">
+  <div class="auth-split">
+    <!-- Left Campus Showcase (Desktop) -->
+    <aside class="glass-l1 auth-showcase">
+      <div>
+        <div class="auth-showcase-brand" style="margin-bottom:26px;">
+          <img
+            src="{{ url_for('static', filename='img/rvce_logo.png') }}"
+            alt="RV College of Engineering Logo"
+            class="auth-showcase-logo"
+          />
+          <div>
+            <div style="font-weight:700;font-size:1.05rem;letter-spacing:-0.01em;">RVCE Events</div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);">RV College of Engineering, Bengaluru</div>
+          </div>
+        </div>
+
+        <h1 class="auth-showcase-title">Campus life, all in one glass portal.</h1>
+        <p style="margin:0;color:var(--text-secondary);font-size:0.94rem;line-height:1.58;max-width:42ch;">
+          Discover club fests, hackathons, cultural evenings, and workshops across Mysuru Road campus — register in seconds with instant QR passes.
+        </p>
+      </div>
+
+      {% if campus_photos %}
+      <div style="border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.16);max-height:170px;">
+        <img
+          src="{{ url_for('static', filename=campus_photos[0]) }}"
+          alt="RVCE Campus"
+          style="width:100%;height:170px;object-fit:cover;display:block;"
+        />
+      </div>
+      {% endif %}
+
+      <ul class="auth-feature-list">
+        <li class="auth-feature-item">
+          <span class="auth-feature-icon"><i data-lucide="qr-code" style="width:16px;height:16px;"></i></span>
+          <span>Perforated QR tickets with instant venue gate check-in</span>
+        </li>
+        <li class="auth-feature-item">
+          <span class="auth-feature-icon"><i data-lucide="calendar-days" style="width:16px;height:16px;"></i></span>
+          <span>Live seat tracking, automatic waitlist promotion, and clash-free venues</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Right Sign-In Form -->
+    <section class="glass glass-spotlight auth-form-panel {% if auth_error or form.errors %}has-auth-error{% endif %}">
+      <div class="auth-mobile-header">
+        <img
+          src="{{ url_for('static', filename='img/rvce_logo.png') }}"
+          alt="RV College of Engineering Logo"
+          style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.4);"
+        />
+        <div>
+          <div style="font-family:var(--font-display);font-size:1.25rem;font-weight:700;">RVCE Events</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);">RV College of Engineering</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:22px;">
+        <h2 style="margin:0 0 4px;font-family:var(--font-display);font-size:1.45rem;font-weight:700;">Welcome back</h2>
+        <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);">Sign in with your @rvce.edu.in email or USN</p>
+      </div>
+
+      {% if auth_error %}
+      <div class="surface-inner" role="alert" style="padding:11px 14px;margin-bottom:16px;border-color:rgba(248,113,113,0.55);background:rgba(215,38,30,0.24);display:flex;align-items:center;gap:10px;font-size:0.86rem;">
+        <i data-lucide="alert-circle" style="width:17px;height:17px;flex-shrink:0;color:#fca5a5;"></i>
+        <span>{{ auth_error }}</span>
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}" data-auth-form novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+          <div class="floating-field">
+            {{ form.identifier(id="login-identifier", class="form-control" ~ (" is-invalid" if form.identifier.errors else ""), placeholder=" ", autocomplete="username", required=True) }}
+            {{ form.identifier.label(class="floating-label", for="login-identifier") }}
+          </div>
+          {% for err in form.identifier.errors %}
+          <span class="form-error">{{ err }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <div class="floating-field input-with-toggle">
+            {{ form.password(id="login-password", class="form-control" ~ (" is-invalid" if form.password.errors else ""), placeholder=" ", autocomplete="current-password", required=True) }}
+            {{ form.password.label(class="floating-label", for="login-password") }}
+            <button type="button" class="input-toggle-btn" data-toggle-password="login-password" aria-label="Show password">
+              <i data-lucide="eye" style="width:18px;height:18px;"></i>
+            </button>
+          </div>
+          {% for err in form.password.errors %}
+          <span class="form-error">{{ err }}</span>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 20px;">
+          <label class="checkbox-row">
+            {{ form.remember_me() }}
+            <span>Remember me</span>
+          </label>
+          <a href="#" id="forgot-password-btn" style="font-size:0.84rem;color:var(--text-secondary);text-decoration:none;">
+            Forgot password?
+          </a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" data-loading-text="Signing in..." style="padding:12px 20px;font-size:0.95rem;">
+          <i data-lucide="log-in" style="width:17px;height:17px;"></i>
+          <span>Sign In</span>
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--glass-border-subtle);font-size:0.86rem;color:var(--text-secondary);">
+        New student at RVCE?
+        <a href="{{ url_for('auth.register') }}" style="color:#ffffff;font-weight:600;text-decoration:underline;text-underline-offset:3px;">
+          Create an account
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <p style="margin:20px 0 0;text-align:center;font-size:0.78rem;color:var(--text-secondary);max-width:520px;">
+    Student project. Not an official RVCE portal. Do not use your real college password.
+  </p>
+</div>
+
+<!-- Forgot Password Info Modal -->
+<div class="modal-backdrop" id="forgot-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-title">
+  <div class="modal-dialog glass-l3" style="max-width:420px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <h2 id="forgot-title" style="margin:0;font-size:1.05rem;">Password Reset</h2>
+      <button type="button" id="close-forgot-btn" class="btn btn-secondary btn-icon" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px;"></i>
+      </button>
+    </div>
+    <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;line-height:1.55;">
+      Please contact the <strong>RVCE Events Admin</strong> to reset your password. Admins can set a new password directly from the <strong>Users</strong> management page.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}

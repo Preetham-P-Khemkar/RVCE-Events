@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}Calendar{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Calendar</span>{% endblock %}
+{% block page_title %}Calendar{% endblock %}
+
+{% block content %}
+<!-- Tabs matching Reference 1 & 2 -->
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+  <div class="tabs-bar" role="tablist" aria-label="Calendar filters">
+    <a href="{{ url_for('calendar.index', tab='all', view=view, year=year, month=month, q=search) }}" class="tab-link {% if tab == 'all' %}active{% endif %}">All events</a>
+    <a href="{{ url_for('calendar.index', tab='my', view=view, year=year, month=month, q=search) }}" class="tab-link {% if tab == 'my' %}active{% endif %}">My events</a>
+    <a href="{{ url_for('calendar.index', tab='public', view=view, year=year, month=month, q=search) }}" class="tab-link {% if tab == 'public' %}active{% endif %}">Public</a>
+    <a href="{{ url_for('calendar.index', tab='archived', view=view, year=year, month=month, q=search) }}" class="tab-link {% if tab == 'archived' %}active{% endif %}">Archived</a>
+  </div>
+</div>
+
+<!-- Main Glass Calendar Card -->
+<section class="glass glass-spotlight calendar-panel">
+  <div class="calendar-toolbar">
+    <div class="calendar-title-group">
+      <div class="date-pill">
+        <span class="date-pill-month">{{ month_data.today_badge_month }}</span>
+        <span class="date-pill-day">{{ month_data.today_badge_day }}</span>
+      </div>
+      <div>
+        <h2 class="calendar-month-title">
+          {% if view == 'week' %}Week View{% elif view == 'list' %}Event Schedule{% else %}{{ month_data.month_name }}{% endif %}
+        </h2>
+        <div class="calendar-range-sub">
+          {% if view == 'week' %}{{ week_data.range_label }}{% else %}{{ month_data.range_label }}{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="calendar-controls">
+      <button type="button" id="toggle-cal-search" class="btn btn-secondary btn-icon" title="Filter calendar" aria-label="Filter calendar">
+        <i data-lucide="search" style="width:16px;height:16px;"></i>
+      </button>
+
+      {% if view == 'week' %}
+      <div class="nav-segmented">
+        <a href="{{ url_for('calendar.index', tab=tab, view='week', date=week_data.prev_date, q=search, dir='prev') }}" aria-label="Previous week"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></a>
+        <a href="{{ url_for('calendar.index', tab=tab, view='week', q=search) }}" class="today-link">Today</a>
+        <a href="{{ url_for('calendar.index', tab=tab, view='week', date=week_data.next_date, q=search, dir='next') }}" aria-label="Next week"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></a>
+      </div>
+      {% else %}
+      <div class="nav-segmented">
+        <a href="{{ url_for('calendar.index', tab=tab, view=view, year=month_data.prev_year, month=month_data.prev_month, q=search, dir='prev') }}" aria-label="Previous month"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></a>
+        <a href="{{ url_for('calendar.index', tab=tab, view=view, year=today.year, month=today.month, q=search) }}" class="today-link">Today</a>
+        <a href="{{ url_for('calendar.index', tab=tab, view=view, year=month_data.next_year, month=month_data.next_month, q=search, dir='next') }}" aria-label="Next month"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></a>
+      </div>
+      {% endif %}
+
+      <select id="calendar-view-select" class="form-control" aria-label="Switch calendar view" style="width:auto;padding:7px 14px;border-radius:9999px;font-size:0.84rem;font-weight:600;">
+        <option value="month" {% if view == 'month' %}selected{% endif %}>Month view</option>
+        <option value="week" {% if view == 'week' %}selected{% endif %}>Week view</option>
+        <option value="list" {% if view == 'list' %}selected{% endif %}>List view</option>
+      </select>
+
+      {% if current_user.can_manage_events %}
+      <a href="{{ url_for('events.create') }}" class="btn btn-primary btn-sm" style="padding:8px 15px;">
+        <i data-lucide="plus" style="width:15px;height:15px;"></i>
+        <span>Add event</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Optional inline filter bar -->
+  <form id="cal-inline-search-form" method="GET" action="{{ url_for('calendar.index') }}" style="display:{% if search %}flex{% else %}none{% endif %};gap:8px;margin-top:14px;">
+    <input type="hidden" name="tab" value="{{ tab }}" />
+    <input type="hidden" name="view" value="{{ view }}" />
+    <input type="hidden" name="year" value="{{ year }}" />
+    <input type="hidden" name="month" value="{{ month }}" />
+    <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Filter events in calendar..." />
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    {% if search %}
+    <a href="{{ url_for('calendar.index', tab=tab, view=view, year=year, month=month) }}" class="btn btn-secondary btn-sm">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if view == 'month' %}
+  <!-- Month Grid (Monday-first) -->
+  <div class="month-grid {% if cal_dir == 'prev' %}cal-slide-prev{% elif cal_dir == 'next' %}cal-slide-next{% endif %}">
+    {% for wd in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+    <div class="month-weekday">{{ wd }}</div>
+    {% endfor %}
+
+    {% for week in month_data.weeks %}
+      {% for cell in week %}
+      <div class="day-cell {% if not cell.in_month %}outside-month{% endif %}" data-iso="{{ cell.iso }}">
+        <div class="day-num-row">
+          <span class="day-num {% if cell.is_today %}is-today{% endif %}">{{ cell.day }}</span>
+        </div>
+
+        <!-- Desktop chips -->
+        <div class="desktop-chips">
+          {% for ev in cell.events[:3] %}
+          <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="event-chip" title="{{ ev.title }} ({{ ev.start_at.strftime('%I:%M %p') }})">
+            <span class="event-chip-left">
+              <span class="cat-dot" style="background:{{ ev.category_color }};"></span>
+              <span class="event-chip-title">{{ ev.title }}</span>
+            </span>
+            <span class="event-chip-time">{{ ev.start_at.strftime('%I:%M %p').lstrip('0') }}</span>
+          </a>
+          {% endfor %}
+          {% if cell.events|length > 3 %}
+          <button type="button" class="more-events-btn" data-day-popover="{{ cell.iso }}">
+            {{ cell.events|length - 3 }} more...
+          </button>
+          {% endif %}
+        </div>
+
+        <!-- Mobile coloured dots -->
+        <div class="mobile-dots">
+          {% for ev in cell.events[:3] %}
+          <span class="mobile-dot" style="background:{{ ev.category_color }};"></span>
+          {% endfor %}
+          {% if cell.events|length > 3 %}
+          <span class="mobile-more-text">+{{ cell.events|length - 3 }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+
+  <!-- Mobile Tapped-Day Agenda -->
+  <div class="mobile-day-agenda surface-inner" style="padding:14px;">
+    <div id="mobile-agenda-title" style="font-weight:700;font-size:0.92rem;margin-bottom:8px;">Tap a day to view events</div>
+    <div id="mobile-agenda-list"></div>
+  </div>
+
+  {% elif view == 'week' %}
+  <!-- Week View -->
+  <div class="grid-3 {% if cal_dir == 'prev' %}cal-slide-prev{% elif cal_dir == 'next' %}cal-slide-next{% endif %}" style="margin-top:16px;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));">
+    {% for day in week_data.days %}
+    <div class="surface-inner" style="padding:12px;display:flex;flex-direction:column;gap:8px;min-height:190px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--glass-border-subtle);">
+        <span style="font-size:0.8rem;color:var(--text-secondary);font-weight:600;">{{ day.day_name }}</span>
+        <span class="day-num {% if day.is_today %}is-today{% endif %}">{{ day.day_num }}</span>
+      </div>
+      {% for ev in day.events %}
+      <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="event-chip" style="--chip-color:{{ ev.category_color }};padding:7px 9px;">
+        <span class="event-chip-title">{{ ev.title }}</span>
+        <span class="event-chip-time">{{ ev.start_at.strftime('%I:%M %p').lstrip('0') }}</span>
+      </a>
+      {% else %}
+      <span style="font-size:0.78rem;color:var(--text-muted);">No events</span>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- List View -->
+  <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px;">
+    {% for ev in events %}
+    <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="surface-inner" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;text-decoration:none;color:#fff;">
+      <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
+        <div class="date-pill" style="width:44px;height:46px;">
+          <span class="date-pill-month">{{ ev.start_at.strftime('%b') }}</span>
+          <span class="date-pill-day">{{ ev.start_at.day }}</span>
+        </div>
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.95rem;">
+            <span class="cat-dot" style="background:{{ ev.category_color }};"></span>
+            <span>{{ ev.title }}</span>
+            {% if ev.is_ongoing %}
+            <span class="badge badge-live" style="padding:2px 8px;font-size:0.7rem;"><span class="live-dot"></span>Happening now</span>
+            {% endif %}
+          </div>
+          <div class="tabular-nums" style="font-size:0.8rem;color:var(--text-secondary);">
+            {{ ev.start_at.strftime('%a, %d %b · %I:%M %p') }} &ndash; {{ ev.end_at.strftime('%I:%M %p') }} &middot; {{ ev.venue }}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge">{{ ev.category }}</span>
+        {{ seat_indicator(ev) }}
+      </div>
+    </a>
+    {% else %}
+    <div class="empty-state">
+      <p style="margin:0;">No events found in this filter.</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- Day Popover Modal ("N more...") -->
+<div class="modal-backdrop" id="day-popover-modal" role="dialog" aria-modal="true" aria-labelledby="day-popover-title">
+  <div class="modal-dialog glass-l3 day-popover-dialog" id="day-popover-dialog">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <h3 id="day-popover-title" style="margin:0;font-size:1.05rem;">Events</h3>
+      <button type="button" id="close-day-popover" class="btn btn-secondary btn-icon" aria-label="Close">
+        <i data-lucide="x" style="width:16px;height:16px;"></i>
+      </button>
+    </div>
+    <div id="day-popover-body"></div>
+  </div>
+</div>
+
+<script type="application/json" id="calendar-day-events-data">{{ day_events_map|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>document.body.dataset.todayIso = "{{ today.isoformat() }}";</script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}Events{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Events</span>{% endblock %}
+{% block page_title %}
+  {% if selected_club %}{{ selected_club.name }} Events{% else %}Campus Events{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+  <div class="tabs-bar">
+    <a href="{{ url_for('events.list_events', tab='upcoming', club_id=selected_club.id if selected_club else None) }}" class="tab-link {% if active_tab == 'upcoming' %}active{% endif %}">Upcoming</a>
+    <a href="{{ url_for('events.list_events', tab='mine', club_id=selected_club.id if selected_club else None) }}" class="tab-link {% if active_tab == 'mine' %}active{% endif %}">My Events</a>
+    {% if current_user.can_manage_events %}
+    <a href="{{ url_for('events.list_events', tab='pending', club_id=selected_club.id if selected_club else None) }}" class="tab-link {% if active_tab == 'pending' %}active{% endif %}">Pending</a>
+    {% endif %}
+    <a href="{{ url_for('events.list_events', tab='archived', club_id=selected_club.id if selected_club else None) }}" class="tab-link {% if active_tab == 'archived' %}active{% endif %}">Archived</a>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+    {% if current_user.can_manage_events %}
+    <a href="{{ url_for('events.create') }}" class="btn btn-primary">
+      <i data-lucide="plus" style="width:16px;height:16px;"></i>
+      <span>Add event</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Sticky Filter Bar -->
+<form method="GET" action="{{ url_for('events.list_events') }}" class="glass-l3 events-filter-bar">
+  <input type="hidden" name="tab" value="{{ active_tab }}" />
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+    <input type="search" name="q" value="{{ search_q }}" class="form-control" placeholder="Filter by title or venue..." style="flex:2;min-width:190px;" />
+    <select name="category" class="form-control" style="flex:1;min-width:140px;">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select name="club_id" class="form-control" style="flex:1;min-width:150px;">
+      <option value="">All Clubs</option>
+      {% for club in clubs %}
+      <option value="{{ club.id }}" {% if selected_club and selected_club.id == club.id %}selected{% endif %}>{{ club.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Apply</button>
+    {% if search_q or selected_category or selected_club %}
+    <a href="{{ url_for('events.list_events', tab=active_tab) }}" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if events %}
+  {% set featured = events[0] %}
+  <!-- Featured Event Hero Card -->
+  <article class="glass glass-spotlight glass-lift event-featured-card stagger-item" style="--i:0;">
+    <div class="event-featured-media">
+      <img src="{{ event_cover_url(featured) }}" alt="{{ featured.title }}" />
+      <div class="event-cover-scrim"></div>
+      <div class="event-card-banner-badges">
+        <span class="badge glass-l3" style="padding:4px 11px;"><span class="cat-dot" style="background:{{ featured.category_color }};"></span>{{ featured.category }}</span>
+        {% if featured.is_ongoing %}
+        <span class="badge badge-live glass-l3"><span class="live-dot"></span>Happening now</span>
+        {% else %}
+        <span class="badge glass-l3">Featured</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="event-featured-body">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <span class="badge"><span class="club-dot" style="background:{{ featured.club.color }};"></span>{{ featured.club.name }}</span>
+        <span class="badge badge-{{ featured.status }}">{{ featured.status|title }}</span>
+      </div>
+
+      <h2 style="margin:0;font-size:var(--text-28);line-height:1.18;">
+        <a href="{{ url_for('events.detail', event_id=featured.id) }}" style="color:#fff;text-decoration:none;">{{ featured.title }}</a>
+      </h2>
+
+      <p style="margin:0;color:var(--text-secondary);font-size:var(--text-15);line-height:1.5;">
+        {{ featured.description.splitlines()[0][:160] }}{% if featured.description|length > 160 %}...{% endif %}
+      </p>
+
+      <div class="tabular-nums" style="display:flex;flex-wrap:wrap;gap:16px;font-size:var(--text-13);color:var(--text-secondary);">
+        <span><i data-lucide="calendar" style="width:14px;height:14px;vertical-align:-2px;"></i> {{ featured.start_at.strftime('%a, %d %b %Y · %I:%M %p') }}</span>
+        <span><i data-lucide="map-pin" style="width:14px;height:14px;vertical-align:-2px;"></i> {{ featured.venue }}</span>
+      </div>
+
+      <div style="margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.10);">
+        {{ seat_indicator(featured) }}
+        <a href="{{ url_for('events.detail', event_id=featured.id) }}" class="btn btn-primary">View Event</a>
+      </div>
+    </div>
+  </article>
+
+  <!-- Cover-Led Event Grid -->
+  {% if events|length > 1 %}
+  <div class="grid-3">
+    {% for ev in events[1:] %}
+    <article class="glass glass-spotlight glass-lift event-cover-card stagger-item" style="--i:{{ loop.index }};">
+      <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="event-card-banner" aria-label="View {{ ev.title }}">
+        <img src="{{ event_cover_url(ev) }}" alt="{{ ev.title }}" />
+        <div class="event-cover-scrim"></div>
+        <div class="event-card-banner-badges">
+          <span class="badge glass-l3" style="padding:3px 10px;"><span class="cat-dot" style="background:{{ ev.category_color }};"></span>{{ ev.category }}</span>
+          {% if ev.is_ongoing %}
+          <span class="badge badge-live glass-l3" style="padding:3px 10px;"><span class="live-dot"></span>Happening now</span>
+          {% else %}
+          <span class="badge badge-{{ ev.status }} glass-l3" style="padding:3px 10px;">{{ ev.status|title }}</span>
+          {% endif %}
+        </div>
+      </a>
+
+      <div class="event-card-body">
+        <h2 style="margin:0;font-size:var(--text-20);font-weight:700;line-height:1.25;">
+          <a href="{{ url_for('events.detail', event_id=ev.id) }}" style="color:#fff;text-decoration:none;">{{ ev.title }}</a>
+        </h2>
+
+        <div class="tabular-nums" style="display:flex;flex-direction:column;gap:5px;font-size:var(--text-13);color:var(--text-secondary);">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <i data-lucide="calendar" style="width:14px;height:14px;flex-shrink:0;"></i>
+            <span>{{ ev.start_at.strftime('%a, %d %b %Y · %I:%M %p') }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <i data-lucide="map-pin" style="width:14px;height:14px;flex-shrink:0;"></i>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ev.venue }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span class="club-dot" style="background:{{ ev.club.color }};"></span>
+            <span>{{ ev.club.name }}</span>
+          </div>
+        </div>
+
+        <div style="margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.09);">
+          {{ seat_indicator(ev) }}
+          <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="btn btn-secondary btn-sm">View</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% else %}
+<div class="glass panel empty-state">
+  <div class="empty-state-icon"><i data-lucide="search-x" style="width:24px;height:24px;"></i></div>
+  <h2 style="margin:0 0 6px;font-size:var(--text-20);color:#fff;">No events match your filters</h2>
+  <p style="margin:0 0 18px;font-size:var(--text-15);">Try clearing your search or category filter, or explore the full campus calendar.</p>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+    {% if search_q or selected_category or selected_club %}
+    <a href="{{ url_for('events.list_events', tab=active_tab) }}" class="btn btn-secondary">Clear Filters</a>
+    {% endif %}
+    <a href="{{ url_for('calendar.index') }}" class="btn btn-primary">Open Calendar</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}My Tickets{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>My Tickets</span>{% endblock %}
+{% block page_title %}My Tickets{% endblock %}
+
+{% block content %}
+{% if upcoming_regs %}
+<div class="ticket-grid">
+  {% for reg in upcoming_regs %}
+  <div class="ticket-flip-wrap">
+    {% if reg.status == 'registered' %}
+    <article
+      class="ticket-flipper {% if highlight_id == reg.id %}is-flipped{% endif %}"
+      tabindex="0"
+      aria-label="Ticket for {{ reg.event.title }}. Press Enter or Space to flip between ticket details and QR code."
+    >
+      <!-- Front Face: Perforated Event Pass -->
+      <div class="glass glass-spotlight ticket-face ticket-face--front" style="{% if highlight_id == reg.id %}border-color:rgba(255,255,255,0.62);{% endif %}">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="badge">
+                <span class="cat-dot" style="background:{{ category_colors.get(reg.event.category, '#3B82F6') }};"></span>
+                <span>{{ reg.event.category }}</span>
+              </span>
+              <span class="badge badge-{{ reg.status }}">{{ reg.status|title }}</span>
+              {% if reg.is_checked_in %}
+              <span class="badge badge-success">Checked In</span>
+              {% endif %}
+            </div>
+            <span style="font-size:0.74rem;color:var(--text-muted);font-variant-numeric:tabular-nums;">#{{ reg.id }}</span>
+          </div>
+
+          <h2 style="margin:0 0 8px;font-family:var(--font-display);font-size:1.15rem;font-weight:700;line-height:1.25;">
+            <a href="{{ url_for('events.detail', event_id=reg.event.id) }}" style="color:#fff;text-decoration:none;">{{ reg.event.title }}</a>
+          </h2>
+          <div style="font-size:0.84rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
+            <span class="tabular-nums"><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ reg.event.start_at.strftime('%a, %d %b %Y · %I:%M %p') }}</span>
+            <span><i data-lucide="map-pin" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ reg.event.venue }}</span>
+            <span><i data-lucide="user" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ current_user.name }}{% if current_user.usn %} &middot; {{ current_user.usn }}{% endif %}</span>
+          </div>
+        </div>
+
+        <div class="ticket-perforation" aria-hidden="true">
+          <div class="ticket-perf-line"></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" data-flip-ticket aria-pressed="false">
+              <i data-lucide="qr-code" style="width:14px;height:14px;"></i>
+              <span>Show QR Code</span>
+            </button>
+            <a href="{{ url_for('events.detail', event_id=reg.event.id) }}" class="btn btn-secondary btn-sm">Event</a>
+          </div>
+
+          {% if not reg.is_checked_in and not reg.event.has_started %}
+          <form method="POST" action="{{ url_for('events.cancel', event_id=reg.event.id) }}" data-confirm="Cancel your ticket for {{ reg.event.title }}?" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+          </form>
+          {% elif reg.event.has_started %}
+          <span class="badge badge-archived">Registration Closed</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Back Face: High-Contrast Solid White QR Zone -->
+      <div class="ticket-face ticket-face--back">
+        <div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-weight:700;font-size:0.9rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ reg.event.title }}</span>
+          <span class="badge badge-registered">Admit One</span>
+        </div>
+
+        <div class="ticket-qr-frame">
+          <img
+            src="{{ url_for('checkin.ticket_qr', token=reg.ticket_token) }}"
+            alt="QR Ticket for {{ reg.event.title }}"
+          />
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;">
+          <div class="ticket-code-chip">{{ reg.ticket_token }}</div>
+          <button type="button" class="btn btn-secondary btn-sm" data-flip-ticket aria-pressed="true">
+            <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+            <span>Back to Details</span>
+          </button>
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <!-- Waitlisted Ticket (no QR issued yet) -->
+    <article class="glass glass-spotlight ticket-face ticket-face--front">
+      <div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <span class="badge badge-{{ reg.status }}">{{ reg.status|title }}</span>
+        </div>
+        <h2 style="margin:0 0 8px;font-family:var(--font-display);font-size:1.15rem;font-weight:700;line-height:1.25;">
+          <a href="{{ url_for('events.detail', event_id=reg.event.id) }}" style="color:#fff;text-decoration:none;">{{ reg.event.title }}</a>
+        </h2>
+        <div style="font-size:0.84rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
+          <span class="tabular-nums"><i data-lucide="calendar" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ reg.event.start_at.strftime('%a, %d %b %Y · %I:%M %p') }}</span>
+          <span><i data-lucide="map-pin" style="width:13px;height:13px;vertical-align:-2px;"></i> {{ reg.event.venue }}</span>
+        </div>
+      </div>
+
+      <div class="ticket-perforation" aria-hidden="true">
+        <div class="ticket-perf-line"></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <a href="{{ url_for('events.detail', event_id=reg.event.id) }}" class="btn btn-secondary btn-sm">View Event</a>
+        {% if not reg.event.has_started %}
+        <form method="POST" action="{{ url_for('events.cancel', event_id=reg.event.id) }}" data-confirm="Leave the waitlist for {{ reg.event.title }}?" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-danger btn-sm">Leave Waitlist</button>
+        </form>
+        {% else %}
+        <span class="badge badge-archived">Registration Closed</span>
+        {% endif %}
+      </div>
+    </article>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass panel empty-state">
+  <div class="empty-state-icon"><i data-lucide="ticket" style="width:22px;height:22px;"></i></div>
+  <h2 style="margin:0 0 6px;font-size:1.1rem;color:#fff;">No active tickets yet</h2>
+  <p style="margin:0 0 18px;font-size:0.9rem;">Browse upcoming RVCE events and reserve your seat to get a QR ticket.</p>
+  <a href="{{ url_for('events.list_events') }}" class="btn btn-primary">Browse Events</a>
+</div>
+{% endif %}
+
+{% if past_regs %}
+<section class="glass panel">
+  <h2 style="margin:0 0 14px;font-size:1.05rem;">Past Event History</h2>
+  <div class="table-wrap">
+    <table class="glass-table responsive-table">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Date</th>
+          <th>Venue</th>
+          <th>Status</th>
+          <th>Check-in</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in past_regs %}
+        <tr>
+          <td data-label="Event"><a href="{{ url_for('events.detail', event_id=reg.event.id) }}" style="color:#fff;font-weight:600;text-decoration:none;">{{ reg.event.title }}</a></td>
+          <td data-label="Date" class="tabular-nums">{{ reg.event.start_at.strftime('%d %b %Y') }}</td>
+          <td data-label="Venue">{{ reg.event.venue }}</td>
+          <td data-label="Status"><span class="badge badge-{{ reg.status }}">{{ reg.status|title }}</span></td>
+          <td data-label="Check-in">
+            {% if reg.is_checked_in %}
+              <span class="badge badge-success">Attended ({{ reg.checked_in_at.strftime('%I:%M %p') }})</span>
+            {% else %}
+              <span class="badge badge-archived">Not Checked In</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/tickets.js') }}"></script>
+{% endblock %}

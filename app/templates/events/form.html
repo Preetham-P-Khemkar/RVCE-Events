@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Event{% else %}Create Event{% endif %}{% endblock %}
+{% block breadcrumb_extra %}
+  <span>&rsaquo;</span><a href="{{ url_for('events.list_events') }}">Events</a>
+  <span>&rsaquo;</span><span>{% if is_edit %}Edit{% else %}New Event{% endif %}</span>
+{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Event{% else %}Create New Event{% endif %}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr/flatpickr.min.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="glass glass-spotlight panel" style="max-width:860px;">
+  {% if error_msg %}
+  <div class="surface-inner" role="alert" style="padding:12px 16px;margin-bottom:18px;border-color:rgba(248,113,113,0.55);background:rgba(215,38,30,0.24);display:flex;align-items:center;gap:10px;font-size:0.9rem;">
+    <i data-lucide="alert-triangle" style="width:18px;height:18px;flex-shrink:0;color:#fca5a5;"></i>
+    <span>{{ error_msg }}</span>
+  </div>
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data" data-validate-form novalidate>
+    {{ form.hidden_tag() }}
+
+    <fieldset class="form-section">
+      <legend class="form-section-title">1. Event Identity</legend>
+
+      <div class="form-group">
+        {{ form.title.label(class="form-label") }}
+        {{ form.title(class="form-control" ~ (" is-invalid" if form.title.errors else ""), placeholder="e.g., RVCE 24-Hour Hackathon", required=True, **{"data-minlength": "3"}) }}
+        {% for err in form.title.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+      </div>
+
+      <div class="grid-2" style="gap:14px;">
+        <div class="form-group">
+          {{ form.category.label(class="form-label") }}
+          {{ form.category(class="form-control", required=True) }}
+          {% for err in form.category.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.club_id.label(class="form-label") }}
+          {{ form.club_id(class="form-control", required=True) }}
+          {% for err in form.club_id.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend class="form-section-title">2. Schedule, Venue &amp; Capacity</legend>
+
+      <div class="grid-2" style="gap:14px;">
+        <div class="form-group">
+          {{ form.start_at.label(class="form-label") }}
+          {{ form.start_at(
+            class="form-control" ~ (" is-invalid" if form.start_at.errors else ""),
+            type="text",
+            placeholder="Select start date & time...",
+            required=True,
+            **{"data-flatpickr": "start", "data-min-date": now_ist_str, "data-is-edit": "1" if is_edit else "0"}
+          ) }}
+          {% for err in form.start_at.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.end_at.label(class="form-label") }}
+          {{ form.end_at(
+            class="form-control" ~ (" is-invalid" if form.end_at.errors else ""),
+            type="text",
+            placeholder="Select end date & time...",
+            required=True,
+            **{"data-flatpickr": "end", "data-min-date": now_ist_str}
+          ) }}
+          {% for err in form.end_at.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="grid-3" style="gap:14px;">
+        <div class="form-group">
+          {{ form.venue.label(class="form-label") }}
+          {{ form.venue(class="form-control" ~ (" is-invalid" if form.venue.errors else ""), placeholder="e.g., IEM Auditorium", required=True, **{"data-minlength": "2"}) }}
+          {% for err in form.venue.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.capacity.label(class="form-label") }}
+          {{ form.capacity(class="form-control" ~ (" is-invalid" if form.capacity.errors else ""), min="1", required=True) }}
+          {% for err in form.capacity.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.visibility.label(class="form-label") }}
+          {{ form.visibility(class="form-control") }}
+          {% for err in form.visibility.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+          {{ form.lat.label(class="form-label") }}
+          {{ form.lat(class="form-control", step="any") }}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          {{ form.lng.label(class="form-label") }}
+          {{ form.lng(class="form-control", step="any") }}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend class="form-section-title">3. Description &amp; Cover Image</legend>
+
+      <div class="form-group">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(class="form-control" ~ (" is-invalid" if form.description.errors else ""), rows="5", placeholder="Describe the schedule, rules, speakers, and what students should bring...", required=True, **{"data-minlength": "10"}) }}
+        {% for err in form.description.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        {{ form.cover.label(class="form-label", id="cover-upload-label") }}
+        {{ form.cover(class="sr-only-file", id="cover-file-input", accept=".png,.jpg,.jpeg,.webp", **{"aria-labelledby": "cover-upload-label"}) }}
+
+        <div
+          id="cover-dropzone"
+          class="glass-dropzone {% if form.cover.errors %}is-invalid{% endif %}"
+          tabindex="0"
+          role="button"
+          aria-labelledby="cover-upload-label"
+          aria-describedby="cover-upload-hint"
+        >
+          <div class="dropzone-prompt" id="dropzone-prompt" {% if is_edit and event and event.cover_path %}style="display:none;"{% endif %}>
+            <div class="dropzone-icon"><i data-lucide="upload-cloud" style="width:20px;height:20px;"></i></div>
+            <div style="font-weight:600;color:#fff;font-size:0.92rem;">Drag &amp; drop cover image here, or click to browse</div>
+            <div id="cover-upload-hint" style="font-size:0.78rem;color:var(--text-secondary);">PNG, JPG, JPEG, or WEBP &middot; Max 2 MB</div>
+          </div>
+
+          <div class="dropzone-preview" id="dropzone-preview" {% if not (is_edit and event and event.cover_path) %}style="display:none;"{% endif %}>
+            <div class="dropzone-preview-left">
+              <img
+                id="dropzone-thumb"
+                class="dropzone-thumb"
+                src="{{ url_for('static', filename=event.cover_path) if (is_edit and event and event.cover_path) else '' }}"
+                alt="Selected cover preview"
+              />
+              <div class="dropzone-meta">
+                <div class="dropzone-filename" id="dropzone-filename">
+                  {{ event.cover_path.split('/')[-1] if (is_edit and event and event.cover_path) else '' }}
+                </div>
+                <div class="dropzone-filesize" id="dropzone-filesize">
+                  {{ 'Current uploaded cover (drop a new file to replace)' if (is_edit and event and event.cover_path) else '' }}
+                </div>
+              </div>
+            </div>
+            <button type="button" id="cover-remove-btn" class="btn btn-secondary btn-sm">
+              <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+              <span>Remove</span>
+            </button>
+          </div>
+        </div>
+
+        {% for err in form.cover.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        <span style="font-size:0.76rem;color:var(--text-muted);">Optional. Defaults to campus/category cover if left blank.</span>
+      </div>
+    </fieldset>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
+      <button type="submit" class="btn btn-primary">
+        <i data-lucide="check" style="width:16px;height:16px;"></i>
+        <span>{% if is_edit %}Save Changes{% else %}Submit Event{% endif %}</span>
+      </button>
+      <a href="{{ url_for('events.detail', event_id=event.id) if is_edit else url_for('events.list_events') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+{% endblock %}

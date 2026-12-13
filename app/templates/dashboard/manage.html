@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "partials/seat_indicator.html" import seat_indicator %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb_extra %}<span>&rsaquo;</span><span>Overview</span>{% endblock %}
+{% block page_title %}Welcome, {{ current_user.name }}{% endblock %}
+
+{% block content %}
+<!-- Compact Stat Strip -->
+<section class="grid-4">
+  <div class="glass glass-spotlight glass-lift stat-card stagger-item" style="--i:0;">
+    <div class="stat-label"><span>Upcoming Events</span><i data-lucide="calendar-days" style="width:16px;height:16px;"></i></div>
+    <div class="stat-value" data-count-up="{{ upcoming_count }}">{{ upcoming_count }}</div>
+    <div class="stat-sub">Approved campus schedule</div>
+  </div>
+  <div class="glass glass-spotlight glass-lift stat-card stagger-item" style="--i:1;">
+    <div class="stat-label"><span>Pending Approvals</span><i data-lucide="clock" style="width:16px;height:16px;"></i></div>
+    <div class="stat-value" data-count-up="{{ pending_count }}">{{ pending_count }}</div>
+    <div class="stat-sub">{% if current_user.is_admin %}Awaiting admin review{% else %}Your pending submissions{% endif %}</div>
+  </div>
+  <div class="glass glass-spotlight glass-lift stat-card stagger-item" style="--i:2;">
+    <div class="stat-label"><span>Seats Filled</span><i data-lucide="users" style="width:16px;height:16px;"></i></div>
+    <div class="stat-value" data-count-up="{{ seats_pct }}" data-count-suffix="%">{{ seats_pct }}%</div>
+    <div class="stat-sub">{{ total_filled }} of {{ total_capacity }} total seats</div>
+  </div>
+  <div class="glass glass-spotlight glass-lift stat-card stagger-item" style="--i:3;">
+    <div class="stat-label"><span>Check-ins Recorded</span><i data-lucide="scan-line" style="width:16px;height:16px;"></i></div>
+    <div class="stat-value" data-count-up="{{ total_checkins }}">{{ total_checkins }}</div>
+    <div class="stat-sub">Verified campus attendance</div>
+  </div>
+</section>
+
+<!-- Pending Approvals FIRST (Admin sees all pending; Organizer sees own pending if any) -->
+{% if current_user.is_admin or pending_events %}
+<section class="glass glass-spotlight panel stagger-item" style="--i:4;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+    <h2 style="margin:0;font-size:var(--text-20);">
+      {% if current_user.is_admin %}Pending Event Approvals{% else %}Your Pending Submissions{% endif %}
+    </h2>
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('admin.approvals') }}" class="btn btn-secondary btn-sm">Review Queue</a>
+    {% else %}
+    <a href="{{ url_for('events.create') }}" class="btn btn-primary btn-sm"><i data-lucide="plus" style="width:14px;height:14px;"></i> Add Event</a>
+    {% endif %}
+  </div>
+
+  {% if pending_events %}
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    {% for ev in pending_events %}
+    <div class="surface-inner" style="padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <div style="min-width:190px;flex:1;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-weight:600;font-size:0.94rem;">
+          <span class="cat-dot" style="background:{{ ev.category_color }};"></span>
+          <a href="{{ url_for('events.detail', event_id=ev.id) }}" style="color:#fff;text-decoration:none;">{{ ev.title }}</a>
+          <span class="badge badge-pending" style="padding:2px 8px;font-size:0.7rem;">Pending</span>
+        </div>
+        <div class="tabular-nums" style="font-size:var(--text-13);color:var(--text-secondary);margin-top:2px;">
+          {{ ev.club.name }} &middot; {{ ev.organizer.name }} &middot; {{ ev.start_at.strftime('%d %b %Y, %I:%M %p') }} &middot; {{ ev.venue }}
+        </div>
+      </div>
+
+      {% if current_user.is_admin %}
+      <div style="display:flex;gap:8px;">
+        <form method="POST" action="{{ url_for('admin.approve_event_route', event_id=ev.id) }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-success btn-sm">Approve</button>
+        </form>
+        <form method="POST" action="{{ url_for('admin.reject_event_route', event_id=ev.id) }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+        </form>
+      </div>
+      {% else %}
+      <a href="{{ url_for('events.edit', event_id=ev.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:18px 10px;">
+    <p style="margin:0;">All organizer submissions have been reviewed.</p>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <!-- Upcoming Events with Seat Indicators -->
+  <section class="glass glass-spotlight panel stagger-item" style="--i:5;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
+      <h2 style="margin:0;font-size:var(--text-20);">Upcoming Events</h2>
+      <a href="{{ url_for('calendar.index') }}" class="btn btn-secondary btn-sm">Open Calendar</a>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for ev in next_events %}
+      <a href="{{ url_for('events.detail', event_id=ev.id) }}" class="surface-inner" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-decoration:none;color:#fff;">
+        <div style="display:flex;align-items:center;gap:12px;min-width:190px;flex:1;">
+          <div class="date-pill" style="width:44px;height:46px;">
+            <span class="date-pill-month">{{ ev.start_at.strftime('%b') }}</span>
+            <span class="date-pill-day">{{ ev.start_at.day }}</span>
+          </div>
+          <div style="min-width:0;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-weight:600;font-size:0.92rem;">
+              <span class="cat-dot" style="background:{{ ev.category_color }};"></span>
+              <span>{{ ev.title }}</span>
+              {% if ev.is_ongoing %}
+              <span class="badge badge-live" style="padding:2px 8px;font-size:0.7rem;"><span class="live-dot"></span>Happening now</span>
+              {% endif %}
+            </div>
+            <div class="tabular-nums" style="font-size:var(--text-13);color:var(--text-secondary);">
+              {{ ev.start_at.strftime('%d %b · %I:%M %p') }} &middot; {{ ev.venue }}
+            </div>
+          </div>
+        </div>
+        {{ seat_indicator(ev) }}
+      </a>
+      {% else %}
+      <div class="empty-state" style="padding:24px 10px;">
+        <p style="margin:0;">No upcoming events scheduled.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Registrations per Department Chart (Sorted High to Low with Hover Value) -->
+  <section class="glass glass-spotlight panel stagger-item" style="--i:6;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
+      <h2 style="margin:0;font-size:var(--text-20);">Registrations by Department</h2>
+      <span id="dept-hover-readout" class="tabular-nums" style="font-size:var(--text-13);color:var(--text-secondary);">Hover a bar for share</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for item in dept_stats %}
+      <div
+        class="dept-bar-row"
+        tabindex="0"
+        data-dept-label="{{ item.department }}: {{ item.count }} registered ({{ item.share_pct }}%)"
+        title="{{ item.department }}: {{ item.count }} registered ({{ item.share_pct }}%)"
+      >
+        <span style="color:var(--text-secondary);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.department }}</span>
+        <div class="dept-bar-track">
+          <div class="dept-bar-fill" data-target-width="{{ item.percent }}%" style="width:0%;"></div>
+        </div>
+        <span class="tabular-nums" style="text-align:right;font-weight:600;">{{ item.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
